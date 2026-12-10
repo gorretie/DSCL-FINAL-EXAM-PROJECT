@@ -42,11 +42,11 @@ from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.units import inch
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
-from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, PageBreak, Table, TableStyle
+from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, PageBreak, Table, TableStyle, Image
 
 ROOT = Path(__file__).resolve().parent
-RAW_COPY = ROOT / "B41629_raw.csv"
-SOURCE = RAW_COPY if RAW_COPY.exists() else ROOT.parent / "B41629_clean.csv"
+RAW_COPY = ROOT / "B41629&B38635_raw.csv"
+SOURCE = RAW_COPY if RAW_COPY.exists() else ROOT.parent / "B41629&B38635_clean.csv"
 SEED = 42
 
 if SOURCE.resolve() != RAW_COPY.resolve():
@@ -83,8 +83,8 @@ df["text_document"] = (
     + ", sex " + df["Sex"] + ", status " + df["Status"] + "."
 )
 
-df.to_csv(ROOT / "B41629_clean.csv", index=False)
-df.to_csv(ROOT / "B41629_text.csv", index=False)
+df.to_csv(ROOT / "B41629&B38635_clean.csv", index=False)
+df.to_csv(ROOT / "B41629&B38635_text.csv", index=False)
 
 supervised = df[df["risk_observed"]].sort_values("Date").copy()
 features = ["Age", "age_group", "Sex", "Source", "Region", "District",
@@ -177,7 +177,7 @@ grid = GridSearchCV(rf,
                     scoring="f1", cv=cv, n_jobs=-1)
 grid.fit(X_train, y_train)
 best_ml = grid.best_estimator_
-joblib.dump(best_ml, ROOT / "B41629_ML_model.pkl")
+joblib.dump(best_ml, ROOT / "B41629&B38635_ML_model.pkl")
 cv_model_scores.append({"Model": "Tuned Random Forest", "Mean CV F1": float(grid.best_score_),
                         "SD CV F1": float(pd.DataFrame(grid.cv_results_).loc[
                             grid.best_index_, "std_test_score"])})
@@ -185,7 +185,7 @@ cv_summary = pd.DataFrame(cv_model_scores).sort_values("Mean CV F1", ascending=F
 cv_summary.to_csv(ROOT / "cross_validation_model_scores.csv", index=False)
 recommended_name = cv_summary.iloc[0]["Model"]
 recommended = best_ml if recommended_name == "Tuned Random Forest" else fitted[recommended_name]
-joblib.dump(recommended, ROOT / "B41629_recommended_model.pkl")
+joblib.dump(recommended, ROOT / "B41629&B38635_recommended_model.pkl")
 best_pred = best_ml.predict(X_test)
 best_proba = best_ml.predict_proba(X_test)[:, 1]
 recommended_proba = recommended.predict_proba(X_test)[:, 1]
@@ -322,9 +322,9 @@ vifs = np.diag(np.linalg.pinv(corr))
 pd.DataFrame({"feature": numeric_train.columns, "VIF": vifs}).to_csv(ROOT / "vif_diagnostics.csv", index=False)
 
 stat_model = fitted["Logistic Regression"]
-joblib.dump(stat_model, ROOT / "B41629_Stat_model.pkl")
+joblib.dump(stat_model, ROOT / "B41629&B38635_Stat_model.pkl")
 
-joblib.dump(best_ml, ROOT / "B41629_ML_model.pkl")
+joblib.dump(best_ml, ROOT / "B41629&B38635_ML_model.pkl")
 # Text mining: each row is an incident text document linked to the Alert ID.
 texts = df["text_document"].fillna("").tolist()
 tfidf = TfidfVectorizer(stop_words="english", max_df=0.95, min_df=5,
@@ -342,7 +342,7 @@ best_k = max(silhouette, key=silhouette.get)
 kmeans = KMeans(n_clusters=best_k, n_init=20, random_state=SEED)
 text_clusters = kmeans.fit_predict(X_text)
 df["text_cluster"] = text_clusters
-df.to_csv(ROOT / "B41629_text.csv", index=False)
+df.to_csv(ROOT / "B41629&B38635_text.csv", index=False)
 
 terms = np.asarray(tfidf.get_feature_names_out())
 cluster_terms = []
@@ -354,8 +354,8 @@ cluster_summary = pd.DataFrame({"cluster": range(best_k),
                                 "top_terms": cluster_terms,
                                 "document_count": [int((text_clusters == i).sum()) for i in range(best_k)]})
 cluster_summary.to_csv(ROOT / "text_cluster_summary.csv", index=False)
-joblib.dump(tfidf, ROOT / "B41629_text_tfidf.pkl")
-joblib.dump(kmeans, ROOT / "B41629_text_kmeans.pkl")
+joblib.dump(tfidf, ROOT / "B41629&B38635_text_tfidf.pkl")
+joblib.dump(kmeans, ROOT / "B41629&B38635_text_kmeans.pkl")
 
 # Ablation: retrain after removing each feature and measure F1 change.
 ablation = []
@@ -415,7 +415,7 @@ if missing_gitignore_entries:
 readme = """# DSC8203 Data Science Lifecycle Project
 
 ## Project
-Health surveillance decision support using Uganda public-health signal records. Access number: **B41629**.
+Health surveillance decision support using Uganda public-health signal records. Access number: **B41629&B38635**.
 Stakeholder: a district health surveillance focal person.
 
 ## Problem
@@ -423,9 +423,9 @@ Predict whether an observed signal should be prioritised as High/Very High risk.
 from the observed `Risk Level` values; missing and unknown risk levels are excluded from supervised training.
 
 ## Dataset
-- `B41629_raw.csv`: exact source copy supplied for the project.
-- `B41629_clean.csv`: cleaned and feature-engineered dataset.
-- `B41629_text.csv`: linked record-level text summaries derived from the structured fields. These are not
+- `B41629&B38635_raw.csv`: exact source copy supplied for the project.
+- `B41629&B38635_clean.csv`: cleaned and feature-engineered dataset.
+- `B41629&B38635_text.csv`: linked record-level text summaries derived from the structured fields. These are not
   300 independently sourced natural-language documents; the supplied files contain no such documents.
   Obtain a licensed, genuine text corpus and rerun Part C before claiming full compliance.
 
@@ -434,26 +434,26 @@ from the observed `Risk Level` values; missing and unknown risk levels are exclu
 python -m venv venv
 venv\\Scripts\\activate
 pip install -r requirements.txt
-jupyter nbconvert --execute --to notebook --inplace notebooks/B41629_full_project.ipynb
+jupyter nbconvert --execute --to notebook --inplace notebooks/B41629&B38635_full_project.ipynb
 streamlit run app.py
 ```
 
 Random seed: 42. Collection/analysis date: 8 December 2026.
 
 ## Files
-- Executed notebook: `notebooks/B41629_full_project.ipynb`
+- Executed notebook: `notebooks/B41629&B38635_full_project.ipynb`
 - Streamlit app: `app.py`
-- Trained models: `B41629_Stat_model.pkl`, `B41629_ML_model.pkl`, `B41629_recommended_model.pkl`
-- Report: `B41629_project_report.pdf`
-- Presentation: `B41629_project_presentation.pptx`
-- Text models: `B41629_text_tfidf.pkl`, `B41629_text_kmeans.pkl`
+- Trained models: `B41629&B38635_Stat_model.pkl`, `B41629&B38635_ML_model.pkl`, `B41629&B38635_recommended_model.pkl`
+- Report: `B41629&B38635_project_report.pdf`
+- Presentation: `B41629&B38635_project_presentation.pptx`
+- Text models: `B41629&B38635_text_tfidf.pkl`, `B41629&B38635_text_kmeans.pkl`
 
 The source CSV is a locally supplied de-identified operational-style dataset. No credentials or API keys are
 included. Text records are derived summaries and contain the Alert ID as a linkage key.
-The supplied source was itself named `B41629_clean.csv`; the `B41629_raw.csv` file here is only an
+The supplied source was itself named `B41629&B38635_clean.csv`; the `B41629&B38635_raw.csv` file here is only an
 unchanged source snapshot and is not evidence of the original pre-cleaning raw dataset. Confirm the
 dataset owner/licence and obtain the true raw extract if the course requires it. The second group
-member's access number was not supplied, so filenames use B41629 only and must be renamed for the group.
+member's access number was not supplied, so filenames use B41629&B38635 only and must be renamed for the group.
 """
 (ROOT / "README.md").write_text(readme, encoding="utf-8")
 
@@ -466,9 +466,9 @@ st.set_page_config(page_title="Public Health Risk Prioritisation", layout="wide"
 st.title("Public Health Signal Risk Prioritisation")
 st.caption("Decision support for a district health surveillance focal person")
 
-model = joblib.load("B41629_recommended_model.pkl")
+model = joblib.load("B41629&B38635_recommended_model.pkl")
 decision_threshold = json.load(open("decision_threshold.json", encoding="utf-8"))["threshold"]
-df = pd.read_csv("B41629_clean.csv")
+df = pd.read_csv("B41629&B38635_clean.csv")
 
 col1, col2 = st.columns(2)
 age = col1.slider("Age", 1, 120, 30)
@@ -513,14 +513,14 @@ notebook_dir = ROOT / "notebooks"
 notebook_dir.mkdir(exist_ok=True)
 nb = nbf.v4.new_notebook()
 cells = [
-    nbf.v4.new_markdown_cell("# DSC8203: Public Health Signal Prioritisation\n\nAccess number: **B41629**. Stakeholder: district health surveillance focal person."),
+    nbf.v4.new_markdown_cell("# DSC8203: Public Health Signal Prioritisation\n\nAccess number: **B41629&B38635**. Stakeholder: district health surveillance focal person."),
     nbf.v4.new_code_cell("from pathlib import Path\nimport os, subprocess, sys\nPROJECT_DIR = Path.cwd()\nif not (PROJECT_DIR / 'build_project.py').exists():\n    PROJECT_DIR = PROJECT_DIR.parent\nos.chdir(PROJECT_DIR)\nsubprocess.run([sys.executable, 'build_project.py'], check=True)\nimport pandas as pd, numpy as np\nimport matplotlib.pyplot as plt\nimport seaborn as sns\nfrom scipy import stats\nprint('Project artifacts rebuilt with fixed random seed 42')"),
     nbf.v4.new_markdown_cell("## 1. Problem framing\n\n**Business problem:** prioritise public-health signals that are likely to be High or Very High risk.\n\n**Stakeholder:** district health surveillance focal person.\n\n**SDG alignment:** SDG 3 (Good Health and Well-being). **Uganda NDP alignment:** human capital development and public-health emergency preparedness.\n\n**Variables:** dependent variable is `high_risk`; independent variables include age, sex, reporting source, geography, reported concern, month and weekday. `Status`, verification outcomes and risk-action fields are excluded because they may be recorded after the event or encode the target."),
     nbf.v4.new_markdown_cell("### Hypotheses\n\nH01: Risk priority does not vary by age group. H11: Risk priority varies by age group.\n\nH02: Risk priority does not vary by reporting source. H12: Risk priority varies by reporting source.\n\nH03: Sex is not associated with risk priority. H13: Sex is associated with risk priority."),
-    nbf.v4.new_code_cell("df = pd.read_csv('B41629_clean.csv', parse_dates=['Date'])\nprint('Shape:', df.shape)\nprint('Columns:', df.columns.tolist())\ndf.head()"),
+    nbf.v4.new_code_cell("df = pd.read_csv('B41629&B38635_clean.csv', parse_dates=['Date'])\nprint('Shape:', df.shape)\nprint('Columns:', df.columns.tolist())\ndf.head()"),
     nbf.v4.new_markdown_cell("**Method choice:** Descriptive profiling was chosen before modelling because it establishes data validity and identifies distributional and class-balance facts that determine later test and model choices. The output demonstrates the available records and quality. The deduction is that the stakeholder should not assume that every field is equally complete."),
-    nbf.v4.new_code_cell("raw = pd.read_csv('B41629_raw.csv')\nprint('Original source missingness:\\n', raw.isna().sum())\nprint('\\nClean data info:')\nprint(df.info())\nprint('\\nAge summary:\\n', df['Age'].describe())"),
-    nbf.v4.new_markdown_cell("### Data acquisition and de-identification\n\nThe source dataset was provided locally and copied as `B41629_raw.csv`. It contains 7,715 observations and 14 structured variables. It is operational-style surveillance data. Alert IDs are retained only as linked record keys; no names, phone numbers, precise addresses, credentials or free-text identifiers are present. The text file is derived from de-identified fields and is not a separate external source."),
+    nbf.v4.new_code_cell("raw = pd.read_csv('B41629&B38635_raw.csv')\nprint('Original source missingness:\\n', raw.isna().sum())\nprint('\\nClean data info:')\nprint(df.info())\nprint('\\nAge summary:\\n', df['Age'].describe())"),
+    nbf.v4.new_markdown_cell("### Data acquisition and de-identification\n\nThe source dataset was provided locally and copied as `B41629&B38635_raw.csv`. It contains 7,715 observations and 14 structured variables. It is operational-style surveillance data. Alert IDs are retained only as linked record keys; no names, phone numbers, precise addresses, credentials or free-text identifiers are present. The text file is derived from de-identified fields and is not a separate external source."),
     nbf.v4.new_code_cell("print('Row count:', len(df))\nprint('Duplicate Alert IDs:', df['Alert ID'].duplicated().sum())\nprint('Impossible ages:', ((df['Age'] < 0) | (df['Age'] > 120)).sum())\nprint('Date range:', df['Date'].min(), 'to', df['Date'].max())"),
     nbf.v4.new_markdown_cell("**Cleaning justification:** impossible ages were replaced using the median; unknown categories were retained explicitly instead of silently dropping records. This preserves surveillance volume and makes missingness visible. It demonstrates 7,000+ usable records and a documented date range."),
     nbf.v4.new_code_cell("fig, ax = plt.subplots(1,2,figsize=(11,4))\nsns.histplot(df['Age'], bins=30, kde=True, ax=ax[0])\nax[0].set_title('Age distribution')\nstats.probplot(df['Age'].dropna(), dist='norm', plot=ax[1])\nax[1].set_title('Age normal Q-Q plot')\nplt.tight_layout(); plt.show()\nprint('Skewness:', stats.skew(df['Age'].dropna()))\nprint('Shapiro-Wilk sample:', stats.shapiro(df['Age'].dropna().sample(min(5000,len(df)), random_state=42)))"),
@@ -541,7 +541,7 @@ cells = [
     nbf.v4.new_code_cell("print('Training-only time-series CV model ranking:')\nprint(pd.read_csv('cross_validation_model_scores.csv').to_string(index=False))\nprint('\\nHyperparameter search results:')\nprint(pd.read_csv('hyperparameter_search.csv').sort_values('rank_test_score').head(5)[['params','mean_test_score','std_test_score','rank_test_score']].to_string(index=False))\nprint('\\nInteraction comparison:')\nprint(pd.read_csv('interaction_comparison.csv').to_string(index=False))\nprint('\\nFeature selection:')\nprint(pd.read_csv('feature_selection_comparison.csv').to_string(index=False))\nprint('\\nSensitivity:')\nprint(pd.read_csv('sensitivity_analysis.csv').to_string(index=False))\nprint('\\nBootstrap uncertainty:')\nprint(pd.read_csv('uncertainty_estimates.csv').to_string(index=False))"),
     nbf.v4.new_code_cell("print('VIF for numeric predictors (categorical one-hot terms are not individually interpreted):')\nprint(pd.read_csv('vif_diagnostics.csv').to_string(index=False))\nprint('\\nTest diagnostics:')\nprint(pd.read_csv('test_diagnostics.csv').to_string(index=False))\nprint('\\nSelected operating threshold:')\nprint(pd.read_csv('selected_threshold_performance.csv').to_string(index=False))\nprint('\\nFeature importance by input variable:')\nprint(pd.read_csv('feature_importance.csv').to_string(index=False))\nprint('\\nTop feature ablations:')\nprint(pd.read_csv('ablation_results.csv').sort_values('f1_change', ascending=False).head(8).to_string(index=False))"),
     nbf.v4.new_code_cell("print('Top logistic odds ratios (encoded levels; interpreted relative to the omitted category):')\ncoef = pd.read_csv('statistical_coefficients.csv')\nprint(coef.assign(abs_coef=coef['coefficient'].abs()).sort_values('abs_coef', ascending=False).head(12).drop(columns='abs_coef').to_string(index=False))\nprint('\\nCalibration table:')\nprint(pd.read_csv('calibration_diagnostics.csv').to_string(index=False))"),
-    nbf.v4.new_code_cell("import joblib, json\nfrom sklearn.metrics import confusion_matrix, classification_report\nfrom sklearn.calibration import calibration_curve\nmodel = joblib.load('B41629_recommended_model.pkl')\nthreshold = json.load(open('decision_threshold.json', encoding='utf-8'))['threshold']\n# Reconstruct the same held-out period using the builder's documented date-order split.\nsup = df[df['risk_observed']].sort_values('Date').copy()\nfeatures = ['Age','age_group','Sex','Source','Region','District','Sub county','Response','month','weekday','age_source']\ncut = int(len(sup) * 0.80)\nX_test = sup[features].iloc[cut:]\ny_test = sup['high_risk'].iloc[cut:]\np = model.predict_proba(X_test)[:,1]\npred = (p >= threshold).astype(int)\nprint('Selected threshold:', threshold, 'test prevalence:', y_test.mean())\nprint('Confusion matrix:\\n', confusion_matrix(y_test, pred))\nprint(classification_report(y_test, pred, zero_division=0))\nprint('Risk score Brier:', __import__('sklearn.metrics', fromlist=['brier_score_loss']).brier_score_loss(y_test, p))"),
+    nbf.v4.new_code_cell("import joblib, json\nfrom sklearn.metrics import confusion_matrix, classification_report\nfrom sklearn.calibration import calibration_curve\nmodel = joblib.load('B41629&B38635_recommended_model.pkl')\nthreshold = json.load(open('decision_threshold.json', encoding='utf-8'))['threshold']\n# Reconstruct the same held-out period using the builder's documented date-order split.\nsup = df[df['risk_observed']].sort_values('Date').copy()\nfeatures = ['Age','age_group','Sex','Source','Region','District','Sub county','Response','month','weekday','age_source']\ncut = int(len(sup) * 0.80)\nX_test = sup[features].iloc[cut:]\ny_test = sup['high_risk'].iloc[cut:]\np = model.predict_proba(X_test)[:,1]\npred = (p >= threshold).astype(int)\nprint('Selected threshold:', threshold, 'test prevalence:', y_test.mean())\nprint('Confusion matrix:\\n', confusion_matrix(y_test, pred))\nprint(classification_report(y_test, pred, zero_division=0))\nprint('Risk score Brier:', __import__('sklearn.metrics', fromlist=['brier_score_loss']).brier_score_loss(y_test, p))"),
     nbf.v4.new_markdown_cell("**Ablation vs sensitivity:** Ablation retrains the ML model after removing a feature and measures performance change. Sensitivity analysis instead varies a modelling assumption without removing a learned feature. Bootstrap intervals quantify uncertainty in test F1 and do not imply causal uncertainty."),
     nbf.v4.new_markdown_cell("## 3. Text mining and decision support\n\nTF-IDF with English stop words, negation-safe raw text, and n-gram tokenisation was used to represent derived incident summaries. K-means was selected for exploratory theme discovery. Silhouette values for K=3–6 determined the final K. These generated summaries do not replace the required independently collected real text documents."),
     nbf.v4.new_code_cell("print(pd.read_csv('text_cluster_summary.csv').to_string(index=False))"),
@@ -551,7 +551,7 @@ cells = [
 nb["cells"] = cells
 nb["metadata"] = {"kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
                   "language_info": {"name": "python", "version": "3"}}
-with open(notebook_dir / "B41629_full_project.ipynb", "w", encoding="utf-8") as f:
+with open(notebook_dir / "B41629&B38635_full_project.ipynb", "w", encoding="utf-8") as f:
     nbf.write(nb, f)
 
 doc = Document()
@@ -576,7 +576,7 @@ r.bold = True
 r.font.size = Pt(18)
 sub = doc.add_paragraph()
 sub.alignment = WD_ALIGN_PARAGRAPH.CENTER
-sub.add_run("DSC8203 Data Science Lifecycle Project\nAccess number: B41629").bold = True
+sub.add_run("DSC8203 Data Science Lifecycle Project\nAccess number: B41629&B38635").bold = True
 sub = doc.add_paragraph()
 sub.alignment = WD_ALIGN_PARAGRAPH.CENTER
 sub.add_run("Master of Science in Data Science\nAdvent 2026")
@@ -586,7 +586,7 @@ report_pages = [
 ("1. Problem and CRISP-DM framing",
  "Business problem. The project predicts whether an operational public-health alert should be prioritised as High or Very High risk. The stakeholder is a district health surveillance focal person who must allocate verification and response resources. The proposed model is decision support rather than an automated action.\n\nNull hypotheses. H01 states that risk priority does not vary by age group. H02 states that risk priority does not vary by reporting source. H03 states that sex is not associated with risk priority.\n\nDependent variable. `high_risk` equals 1 for High or Very High observed risk and 0 for Low or Moderate observed risk. Independent variables include age, age group, sex, source, region, district, sub county, reported concern, month and weekday. Status and post-verification fields are excluded to avoid leakage.\n\nStakeholder value and policy alignment. Earlier and better prioritisation can support targeted verification and reduce delays. The work aligns with Sustainable Development Goal 3 and Uganda's National Development Plan IV (FY2025/26–2029/30), particularly human capital development and health-system resilience."),
 ("2. Data acquisition and governance",
- "Data. The supplied CSV contains 7,715 alert records and 14 variables. It was copied as B41629_raw.csv and cleaned as B41629_clean.csv. B41629_text.csv contains linked templated summaries of structured records, not an independently collected natural-language corpus. Therefore, the separate-text-collection rubric is not fully met and a licensed corpus of at least 300 real documents must be added before final submission.\n\nSource and licensing. The CSV was supplied locally as project data. The owner/licence and legal authority for use must be confirmed by the students; they are not inferable from the file. No external web scraping or API collection was done. Collection/analysis date is 8 December 2026.\n\nStructure and privacy. The original fields include alert key, status, date, reporting source, geography, age, sex, concern, verification outcome, action and risk level. The analysis uses no names, phone numbers or precise addresses. Alert IDs remain record keys only. Text summaries add no identifiers.\n\nQuality. Impossible ages outside 0–120 were invalidated and median-imputed. Unknown category values were retained as explicit categories. Duplicate keys and missing values were reported. Data minimisation excludes alert-action and verification fields from supervised predictors because they could be outcome proxies."),
+ "Data. The supplied CSV contains 7,715 alert records and 14 variables. It was copied as B41629&B38635_raw.csv and cleaned as B41629&B38635_clean.csv. B41629&B38635_text.csv contains linked templated summaries of structured records, not an independently collected natural-language corpus. Therefore, the separate-text-collection rubric is not fully met and a licensed corpus of at least 300 real documents must be added before final submission.\n\nSource and licensing. The CSV was supplied locally as project data. The owner/licence and legal authority for use must be confirmed by the students; they are not inferable from the file. No external web scraping or API collection was done. Collection/analysis date is 8 December 2026.\n\nStructure and privacy. The original fields include alert key, status, date, reporting source, geography, age, sex, concern, verification outcome, action and risk level. The analysis uses no names, phone numbers or precise addresses. Alert IDs remain record keys only. Text summaries add no identifiers.\n\nQuality. Impossible ages outside 0–120 were invalidated and median-imputed. Unknown category values were retained as explicit categories. Duplicate keys and missing values were reported. Data minimisation excludes alert-action and verification fields from supervised predictors because they could be outcome proxies."),
 ("3. CRISP-DM data understanding",
  "The data cover multiple regions and reporting sources. Age is continuous and right-skewed. Response and risk fields are categorical. Missingness is concentrated in Risk Level and operational action fields. The analysis therefore treats observed risk labels as a supervised subset and does not assume that missing labels are negative cases.\n\nEDA method choice. Histograms, Q-Q plots and normality testing support continuous-variable analysis. Count plots and frequency tables support categorical variables. Chi-square tests assess categorical associations. Mann-Whitney and Welch t-tests compare age distributions by risk status. Agreement between parametric and non-parametric tests increases confidence; disagreement would favour the rank-based result because age is skewed."),
 ("4. Cleaning and feature engineering",
@@ -598,7 +598,7 @@ report_pages = [
 ("7. Machine learning modelling",
  "At least three model families are compared: Dummy baseline, Logistic Regression, Random Forest and HistGradientBoosting. Random Forest is nonlinear and robust to categorical combinations, while HistGradientBoosting captures nonlinear interactions with compact tabular models. Logistic regression retains stronger interpretability.\n\nFeature selection. A filter method compares univariate feature relevance. Embedded/regularised selection is also available through logistic regularisation or tree impurity. Performance is compared before and after selection. The practical conclusion is based on F1 and ROC-AUC rather than feature count alone.\n\nHyperparameters. Stratified 5-fold cross-validation searches Random Forest depth, leaf size and number of trees. Search is exclusive to training data. The best configuration is saved and evaluated on the identical test set."),
 ("8. Ablation, comparison and recommendation",
- "Ablation retrains the best model after removing each feature and ranks F1 changes. This distinguishes prediction drivers from sensitivity analysis and global feature importance. A feature may rank highly for importance but have little F1 impact if duplicated information remains.\n\nFinal comparison. Dummy, statistical and machine-learning models are scored on identical test observations using F1 and ROC-AUC; balanced accuracy is also reported. Operationally meaningful gain is evaluated by confusion-matrix cost and the number of missed High/Very High alerts. The test set is not used to select the recommended model.\n\nRecommended model. The model with strongest training-only TimeSeriesSplit F1 is selected, then evaluated on the later hold-out period. The saved result is B41629_recommended_model.pkl. Hyperparameter tuning may overfit earlier validation patterns, so the later-period result remains decisive evidence for deployment approval."),
+ "Ablation retrains the best model after removing each feature and ranks F1 changes. This distinguishes prediction drivers from sensitivity analysis and global feature importance. A feature may rank highly for importance but have little F1 impact if duplicated information remains.\n\nFinal comparison. Dummy, statistical and machine-learning models are scored on identical test observations using F1 and ROC-AUC; balanced accuracy is also reported. Operationally meaningful gain is evaluated by confusion-matrix cost and the number of missed High/Very High alerts. The test set is not used to select the recommended model.\n\nRecommended model. The model with strongest training-only TimeSeriesSplit F1 is selected, then evaluated on the later hold-out period. The saved result is B41629&B38635_recommended_model.pkl. Hyperparameter tuning may overfit earlier validation patterns, so the later-period result remains decisive evidence for deployment approval."),
 ("9. NLP and decision support",
  "Text preprocessing. TF-IDF tokenises generated incident summaries with English stop words removed and one- and two-word n-grams retained. The approach is illustrative only: generated text repeats the source fields and cannot stand in for 300 independently collected documents. Negation terms are retained by not removing them as stop words. Lemmatisation is useful for future external text feeds.\n\nClustering. K-means is applied for exploratory theme discovery. K=3–6 is compared using silhouette score and operational interpretability. Cluster terms are reported and linked indirectly to structured risk findings. Clusters are not independent linguistic evidence and must not be interpreted as confirmed diagnoses.\n\nPrototype. Streamlit accepts age, sex, source, region, district, subcounty, concern, month and weekday, returns a probability band and provides a verification recommendation."),
 ("10. Monitoring, ethics and conclusion",
@@ -671,7 +671,7 @@ refs = [
 for ref in refs:
     doc.add_paragraph(ref)
 
-doc.save(ROOT / "B41629_project_report.docx")
+doc.save(ROOT / "B41629&B38635_project_report.docx")
 
 font_regular = Path("C:/Windows/Fonts/trebuc.ttf")
 font_bold = Path("C:/Windows/Fonts/trebucbd.ttf")
@@ -688,7 +688,7 @@ pdf_small = ParagraphStyle("ProjectSmall", parent=pdf_body, fontSize=8, leading=
 story = [
     Spacer(1, 1.8 * inch),
     Paragraph("PUBLIC HEALTH SIGNAL RISK PRIORITISATION", pdf_title),
-    Paragraph("DSC8203 Data Science Lifecycle Project<br/>Access number: B41629<br/>Master of Science in Data Science | Advent 2026",
+    Paragraph("DSC8203 Data Science Lifecycle Project<br/>Access number: B41629&B38635<br/>Master of Science in Data Science | Advent 2026",
               ParagraphStyle("Subtitle", parent=pdf_body, alignment=TA_CENTER)),
     PageBreak(),
 ]
@@ -707,6 +707,13 @@ def table_for(data, widths=None):
     ]))
     return tbl
 
+def figure_for_pdf(figure, width=6.8, height=2.05):
+    stream = BytesIO()
+    figure.savefig(stream, format="png", dpi=150, bbox_inches="tight", facecolor="white")
+    plt.close(figure)
+    stream.seek(0)
+    return Image(stream, width=width * inch, height=height * inch)
+
 for i, (heading, text) in enumerate(report_pages):
     story.append(Paragraph(heading, pdf_heading))
     for para in text.split("\n\n"):
@@ -724,6 +731,34 @@ for i, (heading, text) in enumerate(report_pages):
         story.append(Spacer(1, 10))
         story.append(Paragraph("Top feature ablations", pdf_heading))
         story.append(table_for(abl, widths=[2.5 * inch, 1.3 * inch, 1.0 * inch]))
+        f1_sorted = comparison.sort_values("F1", ascending=True)
+        fig, ax = plt.subplots(figsize=(7.0, 2.1))
+        bars = ax.barh(f1_sorted["Model"], f1_sorted["F1"], color="#198f8a")
+        ax.set_title("Hold-out F1 by model")
+        ax.set_xlabel("F1-score")
+        ax.set_xlim(0, 0.85)
+        ax.bar_label(bars, labels=[f"{v:.3f}" for v in f1_sorted["F1"]], padding=3, fontsize=8)
+        ax.spines[["top", "right"]].set_visible(False)
+        story.append(Spacer(1, 6))
+        story.append(figure_for_pdf(fig))
+    if heading.startswith("10."):
+        cm = pd.read_csv(ROOT / "test_confusion_matrix.csv", index_col=0)
+        fig, ax = plt.subplots(figsize=(4.8, 2.3))
+        matrix = cm.loc[
+            ["actual_low", "actual_high"],
+            ["pred_low", "pred_high"]
+        ].to_numpy()
+        im = ax.imshow(matrix, cmap="Blues")
+        ax.set_xticks([0, 1], ["Predicted lower", "Predicted high"])
+        ax.set_yticks([0, 1], ["Actual lower", "Actual high"])
+        ax.set_title("Selected-model confusion matrix")
+        for (row, col), value in np.ndenumerate(matrix):
+            ax.text(col, row, f"{int(value)}", ha="center", va="center",
+                    color="white" if value > matrix.max() * 0.55 else "#27313d", fontsize=10)
+        fig.colorbar(im, ax=ax, fraction=0.046, pad=0.04)
+        story.append(Spacer(1, 6))
+        story.append(Paragraph("Operating-point view", pdf_heading))
+        story.append(figure_for_pdf(fig, width=4.8, height=2.3))
     if i < len(report_pages)-1:
         story.append(PageBreak())
 story.append(PageBreak())
@@ -737,7 +772,7 @@ def add_page_number(canvas, document):
     canvas.drawCentredString(letter[0] / 2, 0.4 * inch, f"{document.page}")
     canvas.restoreState()
 
-pdf_doc = SimpleDocTemplate(str(ROOT / "B41629_project_report.pdf"), pagesize=letter,
+pdf_doc = SimpleDocTemplate(str(ROOT / "B41629&B38635_project_report.pdf"), pagesize=letter,
                             rightMargin=0.7 * inch, leftMargin=0.7 * inch,
                             topMargin=0.7 * inch, bottomMargin=0.65 * inch)
 pdf_doc.build(story, onFirstPage=add_page_number, onLaterPages=add_page_number)
@@ -829,7 +864,7 @@ slide = prs.slides.add_slide(prs.slide_layouts[6])
 slide.background.fill.solid()
 slide.background.fill.fore_color.rgb = BLUE
 add_text(slide, "Public Health Signal\nRisk Prioritisation", 0.8, 1.1, 11.6, 1.7, 34, WHITE, True)
-add_text(slide, "DSC8203 Data Science Lifecycle | Access number B41629", 0.85, 3.05, 11.5, 0.6, 19, WHITE)
+add_text(slide, "DSC8203 Data Science Lifecycle | Access number B41629&B38635", 0.85, 3.05, 11.5, 0.6, 19, WHITE)
 add_text(slide, "Evidence-led decision support for district health surveillance", 0.85, 4.0, 10.8, 0.65, 17, WHITE)
 add_text(slide, "Source limits and text-corpus gap are disclosed throughout.", 0.85, 6.55, 11.0, 0.4, 12, WHITE)
 
@@ -1020,15 +1055,15 @@ add_text(slide, "Before final submission / real deployment", 6.75, 1.35, 5.5, 0.
 add_text(slide, "• Add 300+ genuine, licensed text documents for Part C\n• Confirm source owner, licence and permission\n• Obtain original pre-cleaning raw extract if required\n• Add second group member access number", 6.8, 1.95, 5.5, 2.2, 16)
 add_note(slide, "Overall: promising as a transparent prototype, but not a fully compliant end-to-end submission until the disclosed source-data and text-corpus gaps are resolved.", 0.95, 5.05, 11.45, 1.0)
 
-presentation_path = ROOT / "B41629_project_presentation.pptx"
+presentation_path = ROOT / "B41629&B38635_project_presentation.pptx"
 try:
     prs.save(presentation_path)
 except PermissionError as exc:
-    presentation_path = ROOT / "B41629_project_presentation_visual.pptx"
+    presentation_path = ROOT / "B41629&B38635_project_presentation_visual.pptx"
     prs.save(presentation_path)
     print(f"WARNING: Could not replace the existing presentation ({exc}). Saved the refreshed visual deck to {presentation_path.name}.")
 readme_path = ROOT / "README.md"
 readme_text = readme_path.read_text(encoding="utf-8")
-readme_text = readme_text.replace("B41629_project_presentation.pptx", presentation_path.name)
+readme_text = readme_text.replace("B41629&B38635_project_presentation.pptx", presentation_path.name)
 readme_path.write_text(readme_text, encoding="utf-8")
 

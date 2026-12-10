@@ -7,9 +7,9 @@ st.set_page_config(page_title="Public Health Risk Prioritisation", layout="wide"
 st.title("Public Health Signal Risk Prioritisation")
 st.caption("Decision support for a district health surveillance focal person")
 
-model = joblib.load("B41629_recommended_model.pkl")
+model = joblib.load("B41629&B38635_recommended_model.pkl")
 decision_threshold = json.load(open("decision_threshold.json", encoding="utf-8"))["threshold"]
-df = pd.read_csv("B41629_clean.csv")
+df = pd.read_csv("B41629&B38635_clean.csv")
 
 col1, col2 = st.columns(2)
 age = col1.slider("Age", 1, 120, 30)
