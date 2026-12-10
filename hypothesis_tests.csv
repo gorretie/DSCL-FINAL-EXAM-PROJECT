@@ -1,0 +1,6 @@
+hypothesis,test,statistic,p_value,degrees_freedom
+Risk status association with Sex,Chi-square,1.017353684098397,0.31314754615753004,1.0
+Risk status association with age_group,Chi-square,39.67612966825764,1.2479636222999293e-08,3.0
+Risk status association with reporting source (rare categories pooled),Chi-square,23.12292639430962,3.80692082693837e-05,3.0
+Age differs by risk status,Welch t-test,-5.956551889759984,3.5538432954415855e-09,
+Age differs by risk status,Mann-Whitney U,677459.5,8.602891077185451e-11,

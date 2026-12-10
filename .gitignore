@@ -28,8 +28,14 @@ render.experimental.xml
 *.jks
 *.keystore
 
-# Google Services (e.g. APIs or Firebase)
+# Google Services (e.g. Firebase)
 google-services.json
 
 # Android Profiling
 *.hprof
+
+venv/
+__pycache__/
+.ipynb_checkpoints/
+*.py[cod]
+.DS_Store
